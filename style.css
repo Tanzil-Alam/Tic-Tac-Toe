@@ -84,3 +84,37 @@
       background-color: #dbeafe;
       border-color: #1e3a8a;
   }
+
+  .buttons {
+      display: flex;
+      gap: 10px;
+  }
+
+  button.action-btn {
+      flex: 1;
+      padding: 11px;
+      font-size: 15px;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+      border: none;
+  }
+
+  #replayBtn {
+      background-color: #1e3a8a;
+      color: #ffffff;
+  }
+
+  #replayBtn:hover {
+      background-color: #172554;
+  }
+
+  #leaveBtn {
+      background-color: #ffffff;
+      color: #374151;
+      border: 1px solid #cbd5e1;
+  }
+
+  #leaveBtn:hover {
+      background-color: #f1f5f9;
+  }
