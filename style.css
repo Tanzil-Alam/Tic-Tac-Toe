@@ -25,3 +25,62 @@
       font-size: 14px;
       color: #374151;
   }
+
+  .wrapper {
+      max-width: 400px;
+      margin: 30px auto;
+      padding: 0 15px;
+      text-align: center;
+  }
+
+  .turn-box {
+      background-color: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 16px;
+      font-weight: bold;
+      color: #1e3a8a;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+  }
+
+  .game-box {
+      background-color: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+      margin-bottom: 18px;
+  }
+
+  .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+  }
+
+  .cell {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      font-size: 42px;
+      font-weight: bold;
+      background-color: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      cursor: pointer;
+      color: #1e3a8a;
+  }
+
+  .cell:hover {
+      background-color: #e0f2fe;
+  }
+
+  .cell.o-mark {
+      color: #0284c7;
+  }
+
+  .cell.win {
+      background-color: #dbeafe;
+      border-color: #1e3a8a;
+  }
