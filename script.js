@@ -1,3 +1,6 @@
+const GEMINI_API_KEY = 'Type key';
+const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
 const cells = document.querySelectorAll('.cell');
 const turnBox = document.getElementById('turnBox');
 const replayBtn = document.getElementById('replayBtn');
@@ -64,31 +67,132 @@ function placeMark(index, player) {
     }
 }
 
-function aiMove() {
-    if (gameOver) return;
+function formatBoardGrid() {
+    const cellLabel = idx => (board[idx] === '' ? String(idx) : board[idx]);
+    return [
+        `${cellLabel(0)} | ${cellLabel(1)} | ${cellLabel(2)}`,
+        `${cellLabel(3)} | ${cellLabel(4)} | ${cellLabel(5)}`,
+        `${cellLabel(6)} | ${cellLabel(7)} | ${cellLabel(8)}`
+    ].join('\n');
+}
 
-    let emptyCells = [];
+async function getGeminiMove(apiKey) {
+    const emptyCells = [];
     for (let i = 0; i < board.length; i++) {
-        if (board[i] === '') {
-            emptyCells.push(i);
+        if (board[i] === '') emptyCells.push(i);
+    }
+
+    if (emptyCells.length === 0) return null;
+
+    const xVanishingNext = xMoves.length === 3 ? xMoves[0] : 'none';
+    const oVanishingNext = oMoves.length === 3 ? oMoves[0] : 'none';
+
+    const prompt = [
+        'You are playing Infinite 3-Mark Tic-Tac-Toe as AI (O) against Human (X). Your goal is to WIN and STOP X from winning.',
+        'Winning lines (indices): [0,1,2], [3,4,5], [6,7,8], [0,3,6], [1,4,7], [2,5,8], [0,4,8], [2,4,6].',
+        'Current 3x3 board (numbers are empty cells):',
+        formatBoardGrid(),
+        `X cells (oldest to newest, max 3): ${JSON.stringify(xMoves)}`,
+        `O cells (oldest to newest, max 3): ${JSON.stringify(oMoves)}`,
+        `If X plays next, X oldest cell removed first: ${xVanishingNext}`,
+        `If O plays right now, O oldest cell removed first: ${oVanishingNext}`,
+        `Legal empty cells for O: ${JSON.stringify(emptyCells)}`,
+        'Step 1 (oWinNow): List any empty cell in legal empty cells where placing O (after removing O oldest cell if oMoves has 3) immediately makes 3 O in a winning line.',
+        'Step 2 (xThreatsNextTurn): For each empty cell k in legal empty cells, imagine X plays k next (removing X oldest cell if xMoves has 3, then placing X at k). List every k that would give X 3 X in a winning line.',
+        'Step 3 (chosenMove): If oWinNow is non-empty, pick that winning move. Else if xThreatsNextTurn is non-empty, pick one of those cells to block X immediately. Else pick the legal empty cell that builds a surviving O line and prevents X from getting 3 in a row.'
+    ].join('\n');
+
+    const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: 'application/json',
+                    responseSchema: {
+                        type: 'OBJECT',
+                        properties: {
+                            oWinNow: {
+                                type: 'ARRAY',
+                                items: { type: 'INTEGER' }
+                            },
+                            xThreatsNextTurn: {
+                                type: 'ARRAY',
+                                items: { type: 'INTEGER' }
+                            },
+                            move: {
+                                type: 'INTEGER'
+                            }
+                        },
+                        required: ['oWinNow', 'xThreatsNextTurn', 'move']
+                    }
+                }
+            })
+        }
+    );
+
+    if (!response.ok) {
+        throw new Error(`API ${response.status}`);
+    }
+
+    const data = await response.json();
+    const parts = data?.candidates?.[0]?.content?.parts ?? [];
+    const outputPart = parts.find(p => !p.thought && p.text) || parts[parts.length - 1];
+    const rawText = outputPart?.text ?? '';
+
+    let chosenIndex = NaN;
+    try {
+        const parsed = JSON.parse(rawText);
+        chosenIndex = Number(parsed.move);
+    } catch (e) {
+        const matches = rawText.match(/\b[0-8]\b/g);
+        if (matches && matches.length > 0) {
+            chosenIndex = Number(matches[matches.length - 1]);
         }
     }
 
-    if (emptyCells.length === 0) return;
+    if (!Number.isInteger(chosenIndex) || !emptyCells.includes(chosenIndex)) {
+        throw new Error(`Invalid move (${rawText.trim()})`);
+    }
 
-    let randomIndex = emptyCells[Math.floor(Math.random() * emptyCells.length)];
-    placeMark(randomIndex, 'O');
+    return chosenIndex;
+}
 
-    let result = checkWinner();
-    if (result) {
-        finishGame(result);
+async function aiMove() {
+    if (gameOver) return;
+
+    const apiKey = GEMINI_API_KEY.trim();
+    if (!apiKey || apiKey === 'YOUR_GEMINI_API_KEY') {
         aiThinking = false;
+        turnBox.textContent = 'Set GEMINI_API_KEY in JS';
         return;
     }
 
-    updateFadingVisuals();
-    aiThinking = false;
-    turnBox.textContent = 'My Turn (X)';
+    try {
+        const chosenIndex = await getGeminiMove(apiKey);
+        if (gameOver || chosenIndex === null) {
+            aiThinking = false;
+            return;
+        }
+
+        placeMark(chosenIndex, 'O');
+
+        const result = checkWinner();
+        if (result) {
+            finishGame(result);
+            aiThinking = false;
+            return;
+        }
+
+        updateFadingVisuals();
+        aiThinking = false;
+        turnBox.textContent = 'My Turn (X)';
+    } catch (err) {
+        aiThinking = false;
+        turnBox.textContent = `Gemini Error (${err.message})`;
+    }
 }
 
 function finishGame(result) {
@@ -115,7 +219,7 @@ cells.forEach(cell => {
 
         placeMark(index, 'X');
 
-        let result = checkWinner();
+        const result = checkWinner();
         if (result) {
             finishGame(result);
             return;
@@ -124,7 +228,7 @@ cells.forEach(cell => {
         updateFadingVisuals();
         aiThinking = true;
         turnBox.textContent = 'AI Turn (O)...';
-        setTimeout(aiMove, 400);
+        aiMove();
     });
 });
 
