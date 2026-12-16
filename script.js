@@ -6,6 +6,8 @@ const myScoreEl = document.getElementById('myScore');
 const aiScoreEl = document.getElementById('aiScore');
 
 let board = ['', '', '', '', '', '', '', '', ''];
+let xMoves = [];
+let oMoves = [];
 let gameOver = false;
 let aiThinking = false;
 let myScore = 0;
@@ -29,16 +31,42 @@ function checkWinner() {
             return { winner: board[a], pattern: [a, b, c] };
         }
     }
-    if (!board.includes('')) {
-        return { winner: 'draw', pattern: [] };
-    }
     return null;
+}
+
+function updateFadingVisuals() {
+    cells.forEach(cell => cell.classList.remove('fading'));
+    if (gameOver) return;
+
+    if (xMoves.length === 3) {
+        cells[xMoves[0]].classList.add('fading');
+    }
+    if (oMoves.length === 3) {
+        cells[oMoves[0]].classList.add('fading');
+    }
+}
+
+function placeMark(index, player) {
+    const moveQueue = player === 'X' ? xMoves : oMoves;
+
+    if (moveQueue.length === 3) {
+        const firstBoxIndex = moveQueue.shift();
+        board[firstBoxIndex] = '';
+        cells[firstBoxIndex].textContent = '';
+        cells[firstBoxIndex].classList.remove('o-mark', 'fading');
+    }
+
+    moveQueue.push(index);
+    board[index] = player;
+    cells[index].textContent = player;
+    if (player === 'O') {
+        cells[index].classList.add('o-mark');
+    }
 }
 
 function aiMove() {
     if (gameOver) return;
 
-    // Empty cells list
     let emptyCells = [];
     for (let i = 0; i < board.length; i++) {
         if (board[i] === '') {
@@ -48,11 +76,8 @@ function aiMove() {
 
     if (emptyCells.length === 0) return;
 
-    // Pick a random empty cell
     let randomIndex = emptyCells[Math.floor(Math.random() * emptyCells.length)];
-    board[randomIndex] = 'O';
-    cells[randomIndex].textContent = 'O';
-    cells[randomIndex].classList.add('o-mark');
+    placeMark(randomIndex, 'O');
 
     let result = checkWinner();
     if (result) {
@@ -61,12 +86,15 @@ function aiMove() {
         return;
     }
 
+    updateFadingVisuals();
     aiThinking = false;
     turnBox.textContent = 'My Turn (X)';
 }
 
 function finishGame(result) {
     gameOver = true;
+    cells.forEach(cell => cell.classList.remove('fading'));
+
     if (result.winner === 'X') {
         myScore++;
         myScoreEl.textContent = myScore;
@@ -77,8 +105,6 @@ function finishGame(result) {
         aiScoreEl.textContent = aiScore;
         turnBox.textContent = 'AI Wins!';
         result.pattern.forEach(idx => cells[idx].classList.add('win'));
-    } else {
-        turnBox.textContent = 'Draw Game!';
     }
 }
 
@@ -87,8 +113,7 @@ cells.forEach(cell => {
         const index = Number(cell.getAttribute('data-index'));
         if (board[index] !== '' || gameOver || aiThinking) return;
 
-        board[index] = 'X';
-        cell.textContent = 'X';
+        placeMark(index, 'X');
 
         let result = checkWinner();
         if (result) {
@@ -96,6 +121,7 @@ cells.forEach(cell => {
             return;
         }
 
+        updateFadingVisuals();
         aiThinking = true;
         turnBox.textContent = 'AI Turn (O)...';
         setTimeout(aiMove, 400);
@@ -104,12 +130,14 @@ cells.forEach(cell => {
 
 function resetBoard() {
     board = ['', '', '', '', '', '', '', '', ''];
+    xMoves = [];
+    oMoves = [];
     gameOver = false;
     aiThinking = false;
     turnBox.textContent = 'My Turn (X)';
     cells.forEach(cell => {
         cell.textContent = '';
-        cell.classList.remove('o-mark', 'win');
+        cell.classList.remove('o-mark', 'win', 'fading');
     });
 }
 
