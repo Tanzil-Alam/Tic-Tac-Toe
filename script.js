@@ -1,4 +1,4 @@
-const GEMINI_API_KEY = 'Type key';
+const GEMINI_API_KEY = typeof window !== 'undefined' && window.GEMINI_API_KEY ? window.GEMINI_API_KEY : '';
 const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 const cells = document.querySelectorAll('.cell');
@@ -99,7 +99,7 @@ async function getGeminiMove(apiKey) {
         `Legal empty cells for O: ${JSON.stringify(emptyCells)}`,
         'Step 1 (oWinNow): List any empty cell in legal empty cells where placing O (after removing O oldest cell if oMoves has 3) immediately makes 3 O in a winning line.',
         'Step 2 (xThreatsNextTurn): For each empty cell k in legal empty cells, imagine X plays k next (removing X oldest cell if xMoves has 3, then placing X at k). List every k that would give X 3 X in a winning line.',
-        'Step 3 (chosenMove): If oWinNow is non-empty, pick that winning move. Else if xThreatsNextTurn is non-empty, pick one of those cells to block X immediately. Else pick the legal empty cell that builds a surviving O line and prevents X from getting 3 in a row.'
+        'Step 3 (move): If oWinNow is non-empty, pick that winning move. Else if xThreatsNextTurn is non-empty, pick one of those cells to block X immediately. Else pick the legal empty cell that builds a surviving O line and prevents X from getting 3 in a row.'
     ].join('\n');
 
     const response = await fetch(
@@ -163,10 +163,10 @@ async function getGeminiMove(apiKey) {
 async function aiMove() {
     if (gameOver) return;
 
-    const apiKey = GEMINI_API_KEY.trim();
-    if (!apiKey || apiKey === 'YOUR_GEMINI_API_KEY') {
+    const apiKey = String(GEMINI_API_KEY).trim();
+    if (!apiKey) {
         aiThinking = false;
-        turnBox.textContent = 'Set GEMINI_API_KEY in JS';
+        turnBox.textContent = 'Set GEMINI_API_KEY in Vercel Env';
         return;
     }
 
