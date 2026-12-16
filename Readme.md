@@ -36,3 +36,7 @@ No installation, build tools, or dependencies are required.
 ## Demo
 
 For watching the demo, go to - https://tic-tac-toe-eta-bice.vercel.app/
+
+## Image
+
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/ab19391d-d4ae-4d8e-8fb8-fa43a5c6e58b" />
