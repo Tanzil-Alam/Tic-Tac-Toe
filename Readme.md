@@ -14,6 +14,10 @@ This project is a single-file browser game designed with a clean white and blue 
   - **Replay**: Clears the board for a new round while keeping your current session score.
   - **Leave**: Resets both the board and the scoreboard back to `0` for a fresh session.
 
+## AI Usage
+
+The AI usage is for Syntax error solving and getting help in JS. The code is Human Written (Me). You can check my code, you can easily understand difference between a human code and AI code.
+
 ## Getting Started
 No installation, build tools, or dependencies are required.
 
